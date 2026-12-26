@@ -10,6 +10,7 @@ import {
   Eye, EyeOff, ToggleLeft, ToggleRight, SlidersHorizontal, Copy,
 } from 'lucide-react'
 import FaceEnrollment from '../components/face/FaceEnrollment'
+import EmployeeLeavePanel from '../components/admin/EmployeeLeavePanel'
 
 const EDGE_URL = import.meta.env.VITE_SUPABASE_EDGE_URL || ''
 
@@ -267,7 +268,7 @@ function EditUserModal({ user, onClose, onSave, onResetPassword }) {
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="card w-full max-w-md p-6 animate-in">
+      <div className="card w-full max-w-md p-6 animate-in max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h3 className="font-display font-bold text-white">Edit Employee</h3>
@@ -349,7 +350,7 @@ function EditUserModal({ user, onClose, onSave, onResetPassword }) {
 
         {tab === 'credits' && (
           <div className="space-y-3">
-            <p className="text-xs text-slate-400 mb-1">Set the available leave credits for this employee.</p>
+            <p className="text-xs text-slate-400 mb-1">Set the yearly leave credits for this employee. Approved leave is deducted automatically.</p>
             <div className="grid grid-cols-2 gap-3">
               {[
                 { key: 'leave_sick',      label: 'Sick Leave' },
@@ -365,24 +366,7 @@ function EditUserModal({ user, onClose, onSave, onResetPassword }) {
                 </div>
               ))}
             </div>
-            <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800/40 text-xs text-slate-400 space-y-1 mt-2">
-              {[
-                { key: 'leave_sick',      label: 'Sick Leave' },
-                { key: 'leave_vacation',  label: 'Vacation Leave' },
-                { key: 'leave_emergency', label: 'Emergency Leave' },
-                { key: 'leave_maternity', label: 'Maternity/Paternity' },
-              ].map(({ key, label }) => (
-                <div key={key} className="flex justify-between">
-                  <span>{label}</span><span className="text-white font-mono">{credits[key]} days</span>
-                </div>
-              ))}
-              <div className="border-t border-slate-800/60 pt-1 flex justify-between font-medium">
-                <span className="text-slate-300">Total Credits</span>
-                <span className="text-brand-400 font-mono">
-                  {credits.leave_sick + credits.leave_vacation + credits.leave_emergency + credits.leave_maternity} days
-                </span>
-              </div>
-            </div>
+            <EmployeeLeavePanel userId={user.id} credits={credits} />
           </div>
         )}
 

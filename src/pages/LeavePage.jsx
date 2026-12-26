@@ -87,6 +87,7 @@ export default function LeavePage() {
   const [requests, setRequests] = useState([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
+  const [employeeFilter, setEmployeeFilter] = useState('')
   const isManager = [ROLES.SUPER_ADMIN, ROLES.MANAGER].includes(profile?.role)
 
   useEffect(() => {
@@ -142,8 +143,15 @@ export default function LeavePage() {
     fetchRequests()
   }
 
-  const pending = requests.filter(r => r.status === STATUS.PENDING)
-  const myApproved = requests.filter(r => r.user_id === profile?.id && r.status === STATUS.APPROVED)
+  // Employees who have filed at least one request, for the manager's filter
+  const employees = [...new Map(requests.map(r => [r.user_id, r.profiles?.full_name || 'Unknown'])).entries()]
+    .sort((a, b) => a[1].localeCompare(b[1]))
+  const visible = employeeFilter ? requests.filter(r => r.user_id === employeeFilter) : requests
+
+  // With a filter the cards describe that employee; otherwise the last two are your own
+  const summaryRequests = requests.filter(r => r.user_id === (employeeFilter || profile?.id))
+  const pending = visible.filter(r => r.status === STATUS.PENDING)
+  const approvedDays = summaryRequests.filter(r => r.status === STATUS.APPROVED)
     .reduce((s, r) => s + (r.days_requested || 0), 0)
 
   return (
@@ -165,30 +173,37 @@ export default function LeavePage() {
           <div className="text-xs text-slate-400 mt-1">Pending</div>
         </div>
         <div className="card p-4 text-center">
-          <div className="text-2xl font-bold font-mono text-emerald-400">{myApproved}</div>
-          <div className="text-xs text-slate-400 mt-1">Days Approved (Mine)</div>
+          <div className="text-2xl font-bold font-mono text-emerald-400">{approvedDays}</div>
+          <div className="text-xs text-slate-400 mt-1">Days Approved{employeeFilter ? '' : ' (Mine)'}</div>
         </div>
         <div className="card p-4 text-center">
-          <div className="text-2xl font-bold font-mono text-slate-400">{requests.filter(r => r.user_id === profile?.id).length}</div>
-          <div className="text-xs text-slate-400 mt-1">Total Requests</div>
+          <div className="text-2xl font-bold font-mono text-slate-400">{summaryRequests.length}</div>
+          <div className="text-xs text-slate-400 mt-1">Total Requests{employeeFilter ? '' : ' (Mine)'}</div>
         </div>
       </div>
 
       {/* Requests list */}
       <div className="card overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-800/60">
+        <div className="px-5 py-4 border-b border-slate-800/60 flex items-center justify-between flex-wrap gap-3">
           <h3 className="font-display font-bold text-white">
-            {isManager ? `All Leave Requests (${requests.length})` : 'My Leave Requests'}
+            {isManager ? `${employeeFilter ? 'Leave Requests' : 'All Leave Requests'} (${visible.length})` : 'My Leave Requests'}
           </h3>
+          {isManager && (
+            <select className="input w-auto max-w-xs text-sm" aria-label="Filter by employee"
+              value={employeeFilter} onChange={e => setEmployeeFilter(e.target.value)}>
+              <option value="">All employees</option>
+              {employees.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          )}
         </div>
 
         {loading ? (
           <div className="py-12 text-center text-slate-500">Loading...</div>
-        ) : requests.length === 0 ? (
+        ) : visible.length === 0 ? (
           <div className="py-12 text-center text-slate-500">No leave requests found.</div>
         ) : (
           <div className="divide-y divide-slate-800/60">
-            {requests.map(r => (
+            {visible.map(r => (
               <div key={r.id} className="px-5 py-4 flex items-center justify-between flex-wrap gap-3">
                 <div className="flex-1 min-w-0">
                   {isManager && (
