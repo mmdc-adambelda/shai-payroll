@@ -855,7 +855,12 @@ export default function AdminPage() {
   }
 
   async function saveEmployee(id, form) {
-    const { error } = await supabase.from('profiles').update(form).eq('id', id)
+    // Blank inputs arrive as '': not a valid number, and employee_id is unique so blanks must be null
+    const { error } = await supabase.from('profiles').update({
+      ...form,
+      daily_rate:  form.daily_rate === '' ? 0 : form.daily_rate,
+      employee_id: form.employee_id.trim() || null,
+    }).eq('id', id)
     if (error) alert(`Could not save: ${error.message}`)
     fetchEmployees()
     fetchStats()
