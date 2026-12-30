@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '../hooks/useAuth'
+import { canViewAll, canManage } from '../lib/roles'
 import { supabase, ROLES } from '../lib/supabase'
 import { format, parseISO } from 'date-fns'
 import { Clock, Search, Plus, Pencil, Trash2, X, Users, Wifi, RefreshCw } from 'lucide-react'
@@ -253,12 +254,13 @@ export default function AttendancePage() {
   const [deleting, setDeleting]       = useState(null)
   const [employees, setEmployees]     = useState([])
 
-  const isManager = [ROLES.SUPER_ADMIN, ROLES.MANAGER].includes(profile?.role)
+  const viewsAll = canViewAll(profile?.role)
+  const manages = canManage(profile?.role)
 
   useEffect(() => {
     if (profile) {
       fetchRecords()
-      if (isManager) fetchEmployees()
+      if (viewsAll) fetchEmployees()
     }
   }, [monthFilter, viewAll, empFilter, profile])
 
@@ -277,7 +279,7 @@ export default function AttendancePage() {
       .lte('date', `${monthFilter}-31`)
       .order('date', { ascending: false })
 
-    if (!isManager || !viewAll) {
+    if (!viewsAll || !viewAll) {
       query = query.eq('user_id', profile.id)
     } else if (empFilter) {
       query = query.eq('user_id', empFilter)
@@ -296,8 +298,8 @@ export default function AttendancePage() {
     fetchRecords()
   }
 
-  // Managers and super_admin can edit/delete any record
-  const canEditRecord = (r) => isManager || r.user_id === profile?.id
+  // Managers and super_admin can edit/delete any record, others only their own
+  const canEditRecord = (r) => manages || r.user_id === profile?.id
 
   const filtered = records.filter(r =>
     !search ||
@@ -314,7 +316,7 @@ export default function AttendancePage() {
           <p className="text-slate-400 text-sm mt-0.5">Track and log daily clock-in and clock-out hours</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          {isManager && viewAll && (
+          {manages && viewAll && (
             <select
               className="input py-2 text-sm w-auto"
               defaultValue=""
@@ -335,7 +337,7 @@ export default function AttendancePage() {
       </div>
 
       {/* Real-time today panel — managers/admin only */}
-      {isManager && <TodayPanel />}
+      {viewsAll && <TodayPanel />}
 
       {/* Info banner */}
       <div className="flex items-start gap-3 p-4 rounded-xl bg-brand-900/20 border border-brand-800/30">
@@ -343,7 +345,7 @@ export default function AttendancePage() {
         <p className="text-xs text-brand-300 leading-relaxed">
           Use <strong>Log Hours</strong> to add or correct attendance for any date — past or future.
           Hover over any row and click the <strong>✏ pencil</strong> to edit.
-          {isManager && <> As <strong>Manager/Admin</strong>, you can edit or delete any team member's records and log hours on their behalf.</>}
+          {manages && <> As <strong>Manager/Admin</strong>, you can edit or delete any team member's records and log hours on their behalf.</>}
         </p>
       </div>
 
@@ -360,7 +362,7 @@ export default function AttendancePage() {
         </div>
         <input type="month" className="input py-2 w-auto text-sm" value={monthFilter}
           onChange={e => setMonthFilter(e.target.value)} />
-        {isManager && (
+        {viewsAll && (
           <>
             <button
               onClick={() => { setViewAll(v => !v); setEmpFilter('') }}
@@ -386,7 +388,7 @@ export default function AttendancePage() {
             <thead>
               <tr className="border-b border-slate-800/60">
                 <th className="text-left px-5 py-3 text-slate-500 font-medium">Date</th>
-                {(isManager && viewAll) && <th className="text-left px-5 py-3 text-slate-500 font-medium">Employee</th>}
+                {(viewsAll && viewAll) && <th className="text-left px-5 py-3 text-slate-500 font-medium">Employee</th>}
                 <th className="text-left px-5 py-3 text-slate-500 font-medium">Clock In</th>
                 <th className="text-left px-5 py-3 text-slate-500 font-medium">Clock Out</th>
                 <th className="text-left px-5 py-3 text-slate-500 font-medium">Hours</th>
@@ -413,7 +415,7 @@ export default function AttendancePage() {
                     <td className="px-5 py-3 text-slate-200 font-mono text-xs whitespace-nowrap">
                       {format(new Date(r.date + 'T00:00:00'), 'EEE, MMM d yyyy')}
                     </td>
-                    {(isManager && viewAll) && (
+                    {(viewsAll && viewAll) && (
                       <td className="px-5 py-3">
                         <div className="text-slate-200 text-sm">{r.profiles?.full_name}</div>
                         <div className="text-slate-500 text-xs">{r.profiles?.department}</div>

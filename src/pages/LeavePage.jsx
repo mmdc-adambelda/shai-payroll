@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../hooks/useAuth'
-import { supabase, ROLES, LEAVE_TYPES, STATUS } from '../lib/supabase'
+import { canViewAll, canManage } from '../lib/roles'
+import { supabase, LEAVE_TYPES, STATUS } from '../lib/supabase'
 import { format, differenceInCalendarDays } from 'date-fns'
 import { Plus, CheckCircle, XCircle, X } from 'lucide-react'
 
@@ -88,7 +89,8 @@ export default function LeavePage() {
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [employeeFilter, setEmployeeFilter] = useState('')
-  const isManager = [ROLES.SUPER_ADMIN, ROLES.MANAGER].includes(profile?.role)
+  const viewsAll = canViewAll(profile?.role)
+  const manages = canManage(profile?.role)
 
   useEffect(() => {
     if (profile) fetchRequests()
@@ -101,7 +103,7 @@ export default function LeavePage() {
       .select(`*, profiles:user_id(full_name, department)`)
       .order('created_at', { ascending: false })
 
-    if (!isManager) {
+    if (!viewsAll) {
       query = query.eq('user_id', profile.id)
     }
 
@@ -186,9 +188,9 @@ export default function LeavePage() {
       <div className="card overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-800/60 flex items-center justify-between flex-wrap gap-3">
           <h3 className="font-display font-bold text-white">
-            {isManager ? `${employeeFilter ? 'Leave Requests' : 'All Leave Requests'} (${visible.length})` : 'My Leave Requests'}
+            {viewsAll ? `${employeeFilter ? 'Leave Requests' : 'All Leave Requests'} (${visible.length})` : 'My Leave Requests'}
           </h3>
-          {isManager && (
+          {viewsAll && (
             <select className="input w-auto max-w-xs text-sm" aria-label="Filter by employee"
               value={employeeFilter} onChange={e => setEmployeeFilter(e.target.value)}>
               <option value="">All employees</option>
@@ -206,7 +208,7 @@ export default function LeavePage() {
             {visible.map(r => (
               <div key={r.id} className="px-5 py-4 flex items-center justify-between flex-wrap gap-3">
                 <div className="flex-1 min-w-0">
-                  {isManager && (
+                  {viewsAll && (
                     <div className="text-xs text-slate-400 mb-0.5">{r.profiles?.full_name} · {r.profiles?.department}</div>
                   )}
                   <div className="flex items-center gap-2 flex-wrap">
@@ -223,7 +225,7 @@ export default function LeavePage() {
                   )}
                 </div>
 
-                {isManager && r.status === STATUS.PENDING && (
+                {manages && r.status === STATUS.PENDING && (
                   <div className="flex gap-2 flex-shrink-0">
                     <button onClick={() => handleApprove(r.id)} className="btn-success text-xs flex items-center gap-1.5">
                       <CheckCircle className="w-3.5 h-3.5" /> Approve

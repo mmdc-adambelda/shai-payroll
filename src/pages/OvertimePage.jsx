@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../hooks/useAuth'
-import { supabase, ROLES, STATUS } from '../lib/supabase'
+import { canViewAll, canManage } from '../lib/roles'
+import { supabase, STATUS } from '../lib/supabase'
 import { format } from 'date-fns'
 import { Plus, CheckCircle, XCircle, X, Timer } from 'lucide-react'
 
@@ -83,7 +84,8 @@ export default function OvertimePage() {
   const [requests, setRequests] = useState([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
-  const isManager = [ROLES.SUPER_ADMIN, ROLES.MANAGER].includes(profile?.role)
+  const viewsAll = canViewAll(profile?.role)
+  const manages = canManage(profile?.role)
 
   useEffect(() => {
     if (profile) fetchRequests()
@@ -96,7 +98,7 @@ export default function OvertimePage() {
       .select(`*, profiles:user_id(full_name, department)`)
       .order('date', { ascending: false })
 
-    if (!isManager) {
+    if (!viewsAll) {
       query = query.eq('user_id', profile.id)
     }
 
@@ -155,7 +157,7 @@ export default function OvertimePage() {
       <div className="grid grid-cols-3 gap-4">
         <div className="card p-4 text-center">
           <div className="text-2xl font-bold font-mono text-white">
-            {requests.filter(r => r.status === STATUS.PENDING && (!isManager || r.user_id === profile?.id)).length}
+            {requests.filter(r => r.status === STATUS.PENDING && (!viewsAll || r.user_id === profile?.id)).length}
           </div>
           <div className="text-xs text-slate-400 mt-1">Pending</div>
         </div>
@@ -163,7 +165,7 @@ export default function OvertimePage() {
           <div className="text-2xl font-bold font-mono text-amber-400">{totalApproved.toFixed(1)}h</div>
           <div className="text-xs text-slate-400 mt-1">Approved OT Hours</div>
         </div>
-        {isManager && (
+        {viewsAll && (
           <div className="card p-4 text-center">
             <div className="text-2xl font-bold font-mono text-brand-400">
               {requests.filter(r => r.status === STATUS.PENDING).length}
@@ -177,7 +179,7 @@ export default function OvertimePage() {
       <div className="card overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-800/60">
           <h3 className="font-display font-bold text-white">
-            {isManager ? `All Overtime Requests (${requests.length})` : 'My Overtime Requests'}
+            {viewsAll ? `All Overtime Requests (${requests.length})` : 'My Overtime Requests'}
           </h3>
         </div>
 
@@ -190,7 +192,7 @@ export default function OvertimePage() {
             {requests.map(r => (
               <div key={r.id} className="px-5 py-4 flex items-center justify-between flex-wrap gap-3">
                 <div className="flex-1 min-w-0">
-                  {isManager && (
+                  {viewsAll && (
                     <div className="text-xs text-slate-400 mb-0.5">{r.profiles?.full_name} · {r.profiles?.department}</div>
                   )}
                   <div className="flex items-center gap-2 flex-wrap">
@@ -207,7 +209,7 @@ export default function OvertimePage() {
                   )}
                 </div>
 
-                {isManager && r.status === STATUS.PENDING && (
+                {manages && r.status === STATUS.PENDING && (
                   <div className="flex gap-2 flex-shrink-0">
                     <button onClick={() => handleApprove(r.id)} className="btn-success text-xs flex items-center gap-1.5">
                       <CheckCircle className="w-3.5 h-3.5" /> Approve

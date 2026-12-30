@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../hooks/useAuth'
+import { canManage } from '../lib/roles'
 import { supabase, ROLES, STATUS, HOLIDAY_TYPE_LABELS } from '../lib/supabase'
 import { computePeriodHolidayPay } from '../lib/holidayEngine'
 import { format, parseISO } from 'date-fns'
@@ -518,7 +519,7 @@ export default function PayrollPage() {
           <h1 className="section-title">Payroll Processing</h1>
           <p className="text-slate-400 text-sm mt-0.5">Compute and process payroll from approved timesheets</p>
         </div>
-        {unprocessed.length > 0 && (
+        {canManage(profile?.role) && unprocessed.length > 0 && (
           <button onClick={() => setShowModal(true)} className="btn-primary flex items-center gap-2">
             <Play className="w-4 h-4" /> Process Payroll
           </button>

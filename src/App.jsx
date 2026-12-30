@@ -11,6 +11,7 @@ import PayrollPage from './pages/PayrollPage'
 import AdminPage from './pages/AdminPage'
 import MyPayslipsPage from './pages/MyPayslipsPage'
 import HolidaysPage from './pages/HolidaysPage'
+import ReportsPage from './pages/ReportsPage'
 import { ROLES } from './lib/supabase'
 
 function ProtectedRoute({ children, allowedRoles }) {
@@ -52,8 +53,13 @@ function AppRoutes() {
         <Route path="overtime" element={<OvertimePage />} />
         <Route path="payslips" element={<MyPayslipsPage />} />
         <Route path="payroll" element={
-          <ProtectedRoute allowedRoles={[ROLES.SUPER_ADMIN, ROLES.MANAGER]}>
+          <ProtectedRoute allowedRoles={[ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER]}>
             <PayrollPage />
+          </ProtectedRoute>
+        } />
+        <Route path="reports" element={
+          <ProtectedRoute allowedRoles={[ROLES.SUPER_ADMIN, ROLES.ADMIN]}>
+            <ReportsPage />
           </ProtectedRoute>
         } />
         <Route path="admin" element={

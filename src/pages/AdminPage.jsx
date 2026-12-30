@@ -18,6 +18,7 @@ const EDGE_URL = import.meta.env.VITE_SUPABASE_EDGE_URL || ''
 function RoleBadge({ role }) {
   const map = {
     [ROLES.SUPER_ADMIN]: 'bg-brand-900/60 text-brand-300 border-brand-700/40',
+    [ROLES.ADMIN]:       'bg-emerald-900/60 text-emerald-300 border-emerald-700/40',
     [ROLES.MANAGER]:     'bg-purple-900/60 text-purple-300 border-purple-700/40',
     [ROLES.STAFF]:       'bg-slate-800 text-slate-400 border-slate-700/40',
   }
@@ -304,6 +305,7 @@ function EditUserModal({ user, onClose, onSave, onResetPassword }) {
                 <select className="input" value={form.role} onChange={e => setForm({ ...form, role: e.target.value })}>
                   <option value={ROLES.STAFF}>Staff</option>
                   <option value={ROLES.MANAGER}>Manager</option>
+                  <option value={ROLES.ADMIN}>Admin (view &amp; export only)</option>
                   <option value={ROLES.SUPER_ADMIN}>Super Admin</option>
                 </select>
               </div>
@@ -853,7 +855,8 @@ export default function AdminPage() {
   }
 
   async function saveEmployee(id, form) {
-    await supabase.from('profiles').update(form).eq('id', id)
+    const { error } = await supabase.from('profiles').update(form).eq('id', id)
+    if (error) alert(`Could not save: ${error.message}`)
     fetchEmployees()
     fetchStats()
   }

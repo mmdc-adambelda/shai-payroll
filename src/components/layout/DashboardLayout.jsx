@@ -5,7 +5,7 @@ import { supabase, ROLES } from '../../lib/supabase'
 import {
   LayoutDashboard, Clock, FileText, Calendar, Timer, DollarSign,
   Settings, LogOut, Menu, X, ChevronRight, KeyRound, Eye, EyeOff,
-  CreditCard, Scan, CalendarDays,
+  CreditCard, Scan, CalendarDays, FileDown,
 } from 'lucide-react'
 
 const navItems = [
@@ -15,14 +15,16 @@ const navItems = [
   { to: '/leave',      label: 'Leave',        icon: Calendar,                                   roles: 'all' },
   { to: '/overtime',   label: 'Overtime',     icon: Timer,                                      roles: 'all' },
   { to: '/payslips',   label: 'My Payslips',  icon: CreditCard,                                 roles: 'all' },
-  { to: '/payroll',    label: 'Payroll',      icon: DollarSign,  roles: [ROLES.SUPER_ADMIN, ROLES.MANAGER] },
+  { to: '/payroll',    label: 'Payroll',      icon: DollarSign,  roles: [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER] },
+  { to: '/reports',    label: 'Reports',      icon: FileDown,    roles: [ROLES.SUPER_ADMIN, ROLES.ADMIN] },
   { to: '/holidays',   label: 'Holidays',     icon: CalendarDays,roles: [ROLES.SUPER_ADMIN] },
   { to: '/admin',      label: 'Admin',        icon: Settings,    roles: [ROLES.SUPER_ADMIN] },
 ]
 
 function RoleBadge({ role }) {
   const map = {
-    [ROLES.SUPER_ADMIN]: { label: 'Admin',   cls: 'bg-brand-900/60 text-brand-300 border-brand-700/40' },
+    [ROLES.SUPER_ADMIN]: { label: 'Super Admin', cls: 'bg-brand-900/60 text-brand-300 border-brand-700/40' },
+    [ROLES.ADMIN]:       { label: 'Admin',   cls: 'bg-emerald-900/60 text-emerald-300 border-emerald-700/40' },
     [ROLES.MANAGER]:     { label: 'Manager', cls: 'bg-purple-900/60 text-purple-300 border-purple-700/40' },
     [ROLES.STAFF]:       { label: 'Staff',   cls: 'bg-slate-800 text-slate-400 border-slate-700/40' },
   }

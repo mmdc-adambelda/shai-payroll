@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../hooks/useAuth'
+import { canViewAll, canManage } from '../lib/roles'
 import { supabase, ROLES, STATUS } from '../lib/supabase'
 import { format, endOfMonth, parseISO } from 'date-fns'
 import { FileText, Send, CheckCircle, XCircle, Trash2, AlertTriangle, Pencil, Save, X, Users, RefreshCw } from 'lucide-react'
@@ -331,12 +332,14 @@ export default function TimesheetPage() {
   const [deleteTarget, setDeleteTarget]  = useState(null)
   const [deleting, setDeleting]          = useState(false)
   const [employees, setEmployees]        = useState([])
-  const isManager = [ROLES.SUPER_ADMIN, ROLES.MANAGER].includes(profile?.role)
+  const viewsAll = canViewAll(profile?.role)
+  const manages = canManage(profile?.role)
 
   useEffect(() => {
     if (profile) {
       fetchTimesheetPeriod()
-      if (isManager) { fetchAllPending(); fetchEmployees() }
+      if (viewsAll) fetchEmployees()
+      if (manages) fetchAllPending()
     }
   }, [period, profile])
 
@@ -399,7 +402,7 @@ export default function TimesheetPage() {
     setDeleting(false)
     setDeleteTarget(null)
     fetchTimesheetPeriod()
-    if (isManager) fetchAllPending()
+    if (manages) fetchAllPending()
   }
 
   async function handleApprove(id) {
@@ -418,9 +421,11 @@ export default function TimesheetPage() {
   const canSubmit    = timesheet?.status !== STATUS.SUBMITTED && timesheet?.status !== STATUS.APPROVED && timesheet?.status !== STATUS.PROCESSED
   const canDeleteOwn = timesheet?.status === STATUS.SUBMITTED
 
-  const tabs = isManager
-    ? [{ id: 'mine', label: 'My Timesheet' }, { id: 'team', label: 'Team Timesheets' }, { id: 'pending', label: `Pending Approvals${allTimesheets.length ? ` (${allTimesheets.length})` : ''}` }]
-    : []
+  const tabs = [
+    { id: 'mine', label: 'My Timesheet' },
+    { id: 'team', label: 'Team Timesheets' },
+    ...(manages ? [{ id: 'pending', label: `Pending Approvals${allTimesheets.length ? ` (${allTimesheets.length})` : ''}` }] : []),
+  ]
 
   return (
     <div className="space-y-6 animate-in">
@@ -429,8 +434,8 @@ export default function TimesheetPage() {
         <p className="text-slate-400 text-sm mt-0.5">Review and submit your timesheet for each cut-off period</p>
       </div>
 
-      {/* Tab bar — managers only */}
-      {isManager && (
+      {/* Tab bar — anyone who can see the team */}
+      {viewsAll && (
         <div className="flex gap-1 p-1 bg-slate-900/60 rounded-xl border border-slate-800/40 w-fit">
           {tabs.map(t => (
             <button key={t.id} onClick={() => setActiveTab(t.id)}
@@ -542,11 +547,11 @@ export default function TimesheetPage() {
       )}
 
       {/* ── TEAM TIMESHEETS (Manager/Admin) ── */}
-      {activeTab === 'team' && isManager && (
+      {activeTab === 'team' && viewsAll && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <p className="text-sm text-slate-400">
-              Click any employee row to expand their daily breakdown. Click ✏ on any row to edit clock-in/out times directly — even before a timesheet is submitted.
+              Click any employee row to expand their daily breakdown.{manages && ' Click ✏ on any row to edit clock-in/out times directly — even before a timesheet is submitted.'}
             </p>
             <button onClick={() => { fetchEmployees() }} className="btn-secondary text-sm flex items-center gap-2">
               <RefreshCw className="w-3.5 h-3.5" /> Refresh
@@ -557,7 +562,7 @@ export default function TimesheetPage() {
           ) : (
             <div className="space-y-2">
               {employees.map(emp => (
-                <TeamTimesheetCard key={emp.id} emp={emp} period={period} isManager={isManager} />
+                <TeamTimesheetCard key={emp.id} emp={emp} period={period} isManager={manages} />
               ))}
             </div>
           )}
@@ -565,7 +570,7 @@ export default function TimesheetPage() {
       )}
 
       {/* ── PENDING APPROVALS (Manager/Admin) ── */}
-      {activeTab === 'pending' && isManager && (
+      {activeTab === 'pending' && manages && (
         <div className="card overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-800/60 flex items-center justify-between">
             <h3 className="font-display font-bold text-white">
